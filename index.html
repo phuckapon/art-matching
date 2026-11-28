@@ -90,16 +90,16 @@ function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,
 function layoutTiles(){
  if(!tiles.length)return;
  const specs=layouts[level],all=[];
- specs.forEach((s,z)=>{let [cols,rows]=s;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)all.push({z,c,r,hx:c*2+z,hy:r*2+z,alive:true})});
+ specs.forEach((s,z)=>{let [cols,rows]=s;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)all.push({z,c,r,hx:c*2+z,hy:r*2,alive:true})});
  const maxX=Math.max(...all.map(t=>t.hx))+2,maxY=Math.max(...all.map(t=>t.hy))+2;
  const hb=$('hud').getBoundingClientRect().bottom+8,padB=Math.max(64,H*.08);
  const availH=Math.max(120,H-hb-padB),ux=Math.min(W*.96/maxX,74);
- const yu=all.map(p=>p.hy-p.z*1.6),minYu=Math.min(...yu),spanY=Math.max(...yu)+2-minYu;
- const uy=Math.min(availH/spanY,ux*1.5,92);
+ const yu=all.map(p=>p.hy-p.z*.12),minYu=Math.min(...yu),spanY=Math.max(...yu)+2-minYu;
+ const uy=Math.min(availH/spanY,ux*1.6,92);
  const top=hb+(availH-spanY*uy)/2-minYu*uy,left=(W-maxX*ux)/2;
- all.forEach((p,i)=>{let t=tiles[i];if(!t)return;t.x=left+p.hx*ux;t.y=top+yu[i]*uy;t.w=ux*2;t.h=uy*2;t.z=p.z;t.hx=p.hx;t.hy=p.hy});
+ all.forEach((p,i)=>{let t=tiles[i];if(!t)return;t.x=left+p.hx*ux;t.y=top+yu[i]*uy;t.w=ux*2-3;t.h=uy*2-3;t.z=p.z;t.hx=p.hx;t.hy=p.hy});
 }
-function makeLayout(){const a=[];layouts[level].forEach((s,z)=>{for(let r=0;r<s[1];r++)for(let c=0;c<s[0];c++)a.push({z,c,r,hx:c*2+z,hy:r*2+z})});return a}
+function makeLayout(){const a=[];layouts[level].forEach((s,z)=>{for(let r=0;r<s[1];r++)for(let c=0;c<s[0];c++)a.push({z,c,r,hx:c*2+z,hy:r*2})});return a}
 function isCovered(t){return tiles.some(o=>o.alive&&o.z>t.z&&Math.abs(o.hx-t.hx)<=1&&Math.abs(o.hy-t.hy)<=1)}
 function isFree(t){if(!t.alive||isCovered(t))return false;const same=tiles.filter(o=>o.alive&&o.z===t.z);const left=same.some(o=>o!==t&&o.hx===t.hx-2&&Math.abs(o.hy-t.hy)<=1);const right=same.some(o=>o!==t&&o.hx===t.hx+2&&Math.abs(o.hy-t.hy)<=1);return !left||!right}
 function freeTiles(){return tiles.filter(isFree)}
@@ -219,7 +219,8 @@ function drawTile(t,i){
  ctx.strokeStyle=selectedNow?'#ffd23f':'#e0b878';ctx.lineWidth=selectedNow?5:2.5;roundRect(1,1,w-2,h-2,Math.max(8,w*.16));ctx.stroke();
  ctx.fillStyle='rgba(255,255,255,.5)';roundRect(6,4,w-12,Math.max(5,h*.14),8);ctx.fill();
  const item=data[t.id];ctx.textAlign='center';ctx.textBaseline='middle';
- if(t.type==='main'){const F='"Noto Sans SC","Mali",sans-serif',fs=fitFont(item.a,900,F,Math.min(w*.5,h*.4,36),w*.86);ctx.fillStyle='#3a2a1a';ctx.font=`900 ${fs}px ${F}`;ctx.fillText(item.a,w/2,h*.52)}
+ if(!(free||!t.alive)){}
+ else if(t.type==='main'){const F='"Noto Sans SC","Mali",sans-serif',fs=fitFont(item.a,900,F,Math.min(w*.5,h*.4,36),w*.86);ctx.fillStyle='#3a2a1a';ctx.font=`900 ${fs}px ${F}`;ctx.fillText(item.a,w/2,h*.52)}
  else{const F='Mali,sans-serif',efs=fitFont(item.e,700,F,Math.min(w*.46,h*.34,38),w*.86);ctx.fillStyle='#3a2a1a';ctx.font=`700 ${efs}px ${F}`;ctx.fillText(item.e,w/2,h*.34);
   let fs=Math.max(10,Math.min(15,w*.2,h*.13));ctx.font=`700 ${fs}px ${F}`;const ls=lines2(item.b,w*.88);fs=Math.min(fs,...ls.map(l=>fitFont(l,700,F,fs,w*.88)));ctx.font=`700 ${fs}px ${F}`;ls.forEach((l,k)=>ctx.fillText(l,w/2,h*.66+k*fs*1.3))}
  if(!free&&t.alive){ctx.fillStyle='rgba(26,35,64,.34)';roundRect(0,0,w,h,Math.max(8,w*.16));ctx.fill()}
