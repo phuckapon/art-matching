@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ภูเขามังกรศิลปะ · ทัศนธาตุและการจัดองค์ประกอบ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Mali:wght@700&family=Noto+Sans+SC:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fff8ed;--orange:#ff9f1c;--brown:#6a4a2a;--purple:#7c5cfc;--teal:#2ec4b6}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--cream);font-family:'Mali',system-ui,sans-serif;font-weight:700;color:#3a2a1a}canvas{position:fixed;inset:0;width:100%;height:100%;z-index:1;touch-action:none}
+#hud{position:fixed;z-index:20;top:10px;left:10px;right:10px;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:7px}
+.top{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px}.chip{background:white;border:3px solid var(--orange);border-radius:99px;padding:5px 12px;min-height:42px;display:flex;align-items:center;color:var(--brown);font-size:clamp(11px,3vw,15px);box-shadow:0 3px 0 #e8c58d}
+.actions{display:flex;gap:7px;pointer-events:auto}button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
+#hint{background:var(--purple);color:white;border:3px solid white;border-radius:99px;padding:5px 12px;min-height:42px;font-size:13px;box-shadow:0 3px 0 #5941bd}
+#help{background:#4cc9f0;color:white;border:3px solid white;border-radius:50%;width:42px;height:42px;font-size:18px}
+#goal{background:var(--teal);color:white;border-radius:99px;padding:5px 18px;font-size:clamp(11px,3vw,14px);box-shadow:0 3px 0 #209d93}
+#lanterns{display:flex;gap:8px;height:22px;align-items:center}.lantern{font-size:17px;color:#bfae91;filter:grayscale(1);opacity:.7}.lantern.on{color:#ff4d4d;filter:none;opacity:1;text-shadow:0 0 6px #ffb45c}
+#mascot{position:fixed;z-index:5;left:8px;bottom:6px;font-size:clamp(28px,8vw,54px);pointer-events:none;filter:drop-shadow(0 3px 2px #b99)}
+#howto,#end{position:fixed;inset:0;z-index:70;background:#2b244073;backdrop-filter:blur(4px);display:flex;overflow-y:auto;padding:16px}
+.card{margin:auto;width:min(92vw,28rem);background:#fff8ed;border-radius:28px;padding:22px;box-shadow:0 8px 0 #e8c58d,0 16px 35px #38281733;text-align:center}
+.card h1{font-size:25px;color:#2b2440;margin:0 0 8px}.card .goalText{color:#dd7f00;font-size:15px;margin-bottom:12px}
+.step{background:#fff1dd;border-radius:16px;padding:10px 12px;margin:8px 0;text-align:left;font-size:14px;color:#57432f;line-height:1.55}
+.tip{font-size:13px;color:#6b6480;line-height:1.6;margin:12px 0}
+.start{width:100%;height:56px;background:#ff9f1c;color:white;border-radius:999px;border-bottom:4px solid #dd7f00;font-size:17px;margin-top:8px}
+#resume{display:none}
+#end{z-index:60;display:none}.stars{font-size:42px;letter-spacing:5px;color:#e7d8c2}.stars .filled{color:#ffb52e;text-shadow:0 2px #d77b00}
+#qrPanel{position:fixed;z-index:25;right:10px;bottom:10px;width:min(190px,44vw);background:#fff8ed;border:2px solid #e0b878;border-radius:16px;padding:9px;text-align:center;box-shadow:0 4px 12px #38281722}
+#qrPanel summary{font-size:12px;color:#6a4a2a;cursor:pointer}#qrTools{display:none;margin-top:7px}#qrPanel.open #qrTools{display:block}
+#qrUrl{width:100%;padding:7px;border:1px solid #d9b77e;border-radius:8px;font:11px system-ui}
+#qrcode{background:white;padding:5px;margin:7px auto 0;width:116px;min-height:116px;display:flex;align-items:center;justify-content:center}
+#qrMsg{font:10px system-ui;color:#6b6480;overflow-wrap:anywhere}
+@media(max-height:560px){#qrPanel{width:130px;padding:5px}#qrcode{width:82px;min-height:82px}#hud{top:5px}.card{padding:16px}.step{padding:6px;margin:5px 0}}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="top"><div class="chip" id="level">บ่อน้อย · ด่าน 1/6</div><div class="actions"><button id="hint">🔍 ชี้คู่ <span id="hintCount">2</span></button><button id="help">❔</button></div></div>
+ <div id="goal">จับคู่ทัศนธาตุและหลักการจัดองค์ประกอบ</div><div id="lanterns"></div>
+</div>
+<div id="mascot">🐘</div>
+<details id="qrPanel"><summary>▦ QR เข้าแถว / แชร์เกม</summary><div id="qrTools">
+ <input id="qrUrl" placeholder="วางลิงก์เกมที่เผยแพร่แล้ว">
+ <button id="makeQR" style="background:#2ec4b6;color:white;border-radius:8px;padding:6px;margin-top:5px;width:100%;font-size:11px">สร้าง QR Code</button>
+ <div id="qrcode">QR</div><div id="qrMsg">เผยแพร่ไฟล์ HTML แล้วนำ URL มาใส่ที่นี่</div>
+</div></details>
+<div id="howto"><div class="card">
+<h1>วิธีเล่น</h1><div class="goalText">🎯 เก็บภูเขามังกรศิลปะให้หมด ด้วยการจับคู่ชื่อทัศนธาตุหรือหลักการจัดองค์ประกอบกับสัญลักษณ์ที่สื่อความหมายตรงกัน</div>
+<div class="step">👆 แตะแผ่นที่เล่นได้ (ไม่มีแผ่นทับด้านบน และมีด้านซ้ายหรือขวาเปิด) ซึ่งเป็นชื่อทัศนธาตุหรือหลักการจัดองค์ประกอบ</div>
+<div class="step">🎨 แล้วแตะแผ่นสัญลักษณ์ที่ตรงกัน เช่น “เส้น” คู่กับ 〰️ เส้นโค้ง</div>
+<div class="step">✨ จับถูกจะเกิดประกายและแผ่นหายไป แผ่นด้านล่างจะเปิดให้เล่น พร้อมเรียนรู้ความหมายของคำ</div>
+<div class="step">🐉 เก็บแผ่นให้หมดภูเขาเพื่อปลุกมังกรน้อยและรับดาว!</div>
+<div class="tip">💡 ทัศนธาตุ ได้แก่ จุด เส้น รูปร่าง รูปทรง สี น้ำหนักอ่อน–แก่ และพื้นผิว ส่วนการจัดองค์ประกอบ ได้แก่ สมดุล จุดเด่น เอกภาพ จังหวะ และสัดส่วน</div>
+<button class="start" id="start">เริ่มเล่น! 🚀</button><button class="start" id="resume">เข้าใจแล้ว! 👍</button>
+</div></div>
+<div id="end"><div class="card"><h1>🐉 ภูเขามังกรตื่นแล้ว!</h1><div class="stars" id="stars">★★★</div><p id="mistakes">จับผิด 0 ครั้ง</p><p>เก่งมาก! นักสำรวจทัศนธาตุและองค์ประกอบศิลป์ 🎨</p><button class="start" id="again">เล่นอีกครั้ง 🔄</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=innerWidth,H=innerHeight,dpr=1,lastT=0,gameState='HOWTO',pausedFrom='PLAY';
+let level=0,tiles=[],selected=null,wrong=0,hints=2,combo=0,lantern=0,fx=[],busy=0,transition=0,flash=null,cursor=-1,shake=0,board=[],hintTimer=0,hintPair=[];
+const levelNames=['บ่อน้อย','เจดีย์เล็ก','แปลงร่าง','ตัวลวง','ป่าลึก','มังกรใหญ่'];
+const data=[
+ {a:'จุด',b:'จุดกลม',e:'⚫',t:'จุด'},
+ {a:'เส้น',b:'เส้นโค้ง',e:'〰️',t:'เส้น'},
+ {a:'รูปร่าง',b:'พื้นที่แบน',e:'🔵',t:'รูปร่าง'},
+ {a:'รูปทรง',b:'สามมิติ',e:'🧊',t:'รูปทรง'},
+ {a:'สี',b:'วงล้อสี',e:'🌈',t:'สี'},
+ {a:'น้ำหนัก',b:'อ่อน–แก่',e:'◻️◼️',t:'น้ำหนัก'},
+ {a:'พื้นผิว',b:'ผิวขรุขระ',e:'🧽',t:'พื้นผิว'},
+ {a:'สมดุล',b:'ซ้าย–ขวาเท่ากัน',e:'⚖️',t:'สมดุล'},
+ {a:'จุดเด่น',b:'ส่วนที่สะดุดตา',e:'⭐',t:'จุดเด่น'},
+ {a:'เอกภาพ',b:'กลมกลืนเป็นหนึ่ง',e:'🧩',t:'เอกภาพ'},
+ {a:'จังหวะ',b:'การซ้ำต่อเนื่อง',e:'🎵',t:'จังหวะ'},
+ {a:'สัดส่วน',b:'ขนาดสัมพันธ์กัน',e:'📏',t:'สัดส่วน'}
+];
+const layouts=[
+ [[3,2]],[[4,2],[2,1]],[[5,2],[3,1],[1,1]],[[6,2],[4,1],[2,1]],[[7,2],[6,1],[2,1]],[[8,2],[6,1],[4,1],[2,1]]
+];
+const levelItems=[[0,1,2],[0,1,2,3],[0,1,2,3,4],[0,1,2,3,4,5],[0,1,2,3,4,5,6,7,8],[0,1,2,3,4,5,6,7,8,9,10,11]];
+function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);layoutTiles()}
+addEventListener('resize',resize);
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function layoutTiles(){
+ if(!tiles.length)return;
+ const specs=layouts[level],all=[];
+ specs.forEach((s,z)=>{let [cols,rows]=s;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)all.push({z,c,r,hx:c*2+z,hy:r*2+z,alive:true})});
+ const maxX=Math.max(...all.map(t=>t.hx))+2,maxY=Math.max(...all.map(t=>t.hy))+2;
+ const usableW=W*.94,usableH=H*.63;
+ const unit=Math.min(usableW/maxX,usableH/(maxY+specs.length*1.6),74);
+ const boardW=maxX*unit,boardH=(maxY+specs.length*1.6)*unit;
+ const top=Math.max(H*.18,(H*.18+(H*.84-H*.18-boardH)/2));
+ const left=(W-boardW)/2;
+ all.forEach((p,i)=>{let t=tiles[i];if(!t)return;t.x=left+p.hx*unit;t.y=top+p.hy*unit-p.z*1.6*unit;t.w=unit*2;t.h=unit*2;t.z=p.z;t.hx=p.hx;t.hy=p.hy});
+}
+function makeLayout(){const a=[];layouts[level].forEach((s,z)=>{for(let r=0;r<s[1];r++)for(let c=0;c<s[0];c++)a.push({z,c,r,hx:c*2+z,hy:r*2+z})});return a}
+function isCovered(t){return tiles.some(o=>o.alive&&o.z>t.z&&Math.abs(o.hx-t.hx)<=1&&Math.abs(o.hy-t.hy)<=1)}
+function isFree(t){if(!t.alive||isCovered(t))return false;const same=tiles.filter(o=>o.alive&&o.z===t.z);const left=same.some(o=>o!==t&&o.hx===t.hx-2&&Math.abs(o.hy-t.hy)<=1);const right=same.some(o=>o!==t&&o.hx===t.hx+2&&Math.abs(o.hy-t.hy)<=1);return !left||!right}
+function freeTiles(){return tiles.filter(isFree)}
+function makeDeck(){
+ const specs=makeLayout(),items=levelItems[level],pairs=[];
+ const needed=Math.ceil(specs.length/2);
+ for(let i=0;i<needed;i++){let id=items[i%items.length];pairs.push({id,type:'main'},{id,type:'sample'})}
+ if(specs.length%2)pairs.pop();
+ // reverse-removal deal: assign pairs to two simultaneously-free positions
+ const remaining=specs.map((p,i)=>({...p,index:i,alive:true})),assigned=Array(specs.length);
+ while(remaining.length){
+  const free=remaining.filter(t=>{const cover=remaining.some(o=>o.z>t.z&&Math.abs(o.hx-t.hx)<=1&&Math.abs(o.hy-t.hy)<=1);if(cover)return false;const row=remaining.filter(o=>o.z===t.z);return !(row.some(o=>o.hx===t.hx-2&&Math.abs(o.hy-t.hy)<=1)&&row.some(o=>o.hx===t.hx+2&&Math.abs(o.hy-t.hy)<=1))});
+  if(free.length<2)break;
+  const topZ=Math.max(...free.map(t=>t.z)),top=free.filter(t=>t.z===topZ);
+  const first=top[Math.floor(Math.random()*top.length)];
+  const secondPool=free.filter(t=>t!==first),second=secondPool[Math.floor(Math.random()*secondPool.length)];
+  let pair=pairs.pop()||{id:items[0],type:'main'};
+  const reversed=Math.random()<.5;
+  assigned[first.index]={...pair,type:reversed?pair.type:(pair.type==='main'?'sample':'main')};
+  assigned[second.index]={...pair,type:reversed?(pair.type==='main'?'sample':'main'):pair.type};
+  remaining.splice(remaining.indexOf(first),1);remaining.splice(remaining.indexOf(second),1);
+ }
+ // fallback assign remaining paired identities
+ const missing=specs.map((p,i)=>i).filter(i=>!assigned[i]);
+ for(let k=0;k<missing.length;k++){let p=pairs[Math.floor(k/2)]||{id:items[k%items.length],type:'main'};assigned[missing[k]]={id:p.id,type:k%2?'sample':'main'}}
+ tiles=specs.map((p,i)=>({...p,...assigned[i],alive:true,shake:0,alpha:1,scale:1}));
+ layoutTiles();
+}
+function newGame(){level=0;wrong=0;hints=2;combo=0;lantern=0;selected=null;fx=[];busy=0;transition=0;flash=null;cursor=-1;shake=0;hintTimer=0;hintPair=[];$('end').style.display='none';$('howto').style.display='none';gameState='PLAY';makeDeck();updateHUD()}
+function updateHUD(){$('level').textContent=levelNames[level]+' · ด่าน '+(level+1)+'/6';$('hintCount').textContent=hints;$('lanterns').innerHTML='';for(let i=0;i<5;i++){let s=document.createElement('span');s.className='lantern'+(i<lantern?' on':'');s.textContent='🏮';$('lanterns').appendChild(s)}}
+function playTone(freq=660,dur=.12){try{const AC=window.AudioContext||window.webkitAudioContext;if(!window.ac)window.ac=new AC();let o=window.ac.createOscillator(),g=window.ac.createGain();o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.0001,window.ac.currentTime);g.gain.exponentialRampToValueAtTime(.12,window.ac.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,window.ac.currentTime+dur);o.connect(g);g.connect(window.ac.destination);o.start();o.stop(window.ac.currentTime+dur)}catch(e){}}
+function spawn(x,y,n=12){for(let i=0;i<n;i++)fx.push({x,y,vx:(Math.random()-.5)*170,vy:(Math.random()-.8)*180,life:1.05,max:1.05,s:3+Math.random()*4,c:Math.random()<.5?'#ffb52e':'#d7263d'})}
+function matching(a,b){return a!==b&&tiles[a].id===tiles[b].id&&tiles[a].type!==tiles[b].type}
+function selectablePair(){const f=freeTiles();for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length;j++)if(f[i].id===f[j].id&&f[i].type!==f[j].type)return [tiles.indexOf(f[i]),tiles.indexOf(f[j])];return null}
+function autoShuffle(){
+ const alive=tiles.filter(t=>t.alive),f=freeTiles();if(f.length<2){alive.forEach(t=>t.alive=false);return}
+ const pair=selectablePair();if(!pair){let id=alive[0].id;f[0].id=id;f[0].type='main';f[1].id=id;f[1].type='sample'}
+}
+function checkStuck(){if(!tiles.some(t=>t.alive))return;if(!selectablePair()){autoShuffle();if(!selectablePair()){tiles.filter(t=>t.alive).forEach(t=>t.alive=false);finishLevel()}}}
+function choose(i){
+ if(gameState!=='PLAY')return;
+ const t=tiles[i];if(!t||!t.alive)return;
+ if(!isFree(t)){t.shake=.18;return}
+ if(selected===i){selected=null;return}
+ if(selected===null){selected=i;return}
+ const prev=selected;selected=null;
+ if(matching(prev,i)){
+  gameState='BUSY';combo++;lantern=Math.min(5,combo);tiles[prev].alive=false;tiles[i].alive=false;
+  spawn((tiles[prev].x+tiles[i].x+tiles[prev].w)/2,(tiles[prev].y+tiles[i].y)/2,18);playTone(760,.18);playTone(990,.22);
+  flash={id:tiles[prev].id,life:.75};
+  if(combo>=2)$('mascot').textContent='🐘🎉';
+  busy=.72;
+ }else{wrong++;combo=0;lantern=0;updateHUD();tiles[prev].shake=.2;tiles[i].shake=.2;flash={id:tiles[prev].id,life:.8};playTone(220,.12)}
+ updateHUD();
+}
+function finishLevel(){gameState='BUSY';busy=1.1;spawn(W/2,H*.55,28);playTone(520,.2)}
+function nextLevel(){level++;selected=null;combo=0;lantern=0;hintPair=[];hintTimer=0;if(level>=6){gameState='END';let stars=wrong<=1?3:(wrong<=4?2:1);$('stars').innerHTML=[1,2,3].map(i=>'<span class="'+(i<=stars?'filled':'')+'">★</span>').join('');$('mistakes').textContent='จับผิด '+wrong+' ครั้ง';$('end').style.display='flex';return}makeDeck();checkStuck();updateHUD();gameState='PLAY'}
+function update(dt){
+ if(gameState==='PAUSED'||gameState==='HOWTO'||gameState==='END')return;
+ if(gameState==='BUSY'){busy-=dt;if(busy<=0){if(!tiles.some(t=>t.alive))nextLevel();else{gameState='PLAY';flash=null;checkStuck()}}}
+ tiles.forEach(t=>{t.shake=Math.max(0,t.shake-dt);if(!t.alive)t.alpha=Math.max(0,t.alpha-dt*2.5)});
+ fx.forEach(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=180*dt});fx=fx.filter(p=>p.life>0);
+ if(flash){flash.life-=dt;if(flash.life<=0)flash=null}
+ if(hintTimer>0){hintTimer=Math.max(0,hintTimer-dt);if(hintTimer===0)hintPair=[]}
+ shake=Math.max(0,shake-dt);
+}
+function drawBackground(){
+ ctx.fillStyle='#fff8ed';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='rgba(255,233,208,.6)';ctx.fillRect(0,0,W,H*.34);
+ ctx.fillStyle='#f0e2c4';ctx.beginPath();ctx.ellipse(W*.23,H*.92,W*.55,H*.18,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#eadcbb';ctx.beginPath();ctx.ellipse(W*.8,H*.94,W*.55,H*.2,0,0,Math.PI*2);ctx.fill();
+ // lanterns
+ [W*.08,W*.92].forEach(x=>{ctx.strokeStyle='#d4a64f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,42);ctx.stroke();ctx.globalAlpha=.25;ctx.fillStyle='#d7263d';ctx.beginPath();ctx.ellipse(x,58,17,22,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#d9a63d';ctx.fillRect(x-5,79,10,4)});
+ // friendly dragon peek
+ ctx.globalAlpha=.15+(.65*(1-tiles.filter(t=>t.alive).length/Math.max(1,tiles.length)));
+ ctx.fillStyle='#57c84d';ctx.beginPath();ctx.ellipse(W/2,H*.89,47,34,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#dff5c9';ctx.beginPath();ctx.ellipse(W/2,H*.9,25,18,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+}
+function drawTile(t,i){
+ if(!t.alive&&t.alpha<=0)return;
+ let x=t.x,y=t.y,w=t.w,h=t.h;
+ if(t.shake>0)x+=Math.sin(t.shake*90)*6;
+ const selectedNow=selected===i,free=isFree(t);
+ ctx.save();ctx.globalAlpha=t.alive?1:t.alpha;let scale=selectedNow?1.07:1;ctx.translate(x+w/2,y+h/2);ctx.scale(scale,scale);ctx.translate(-w/2,-h/2);
+ ctx.shadowColor='rgba(42,28,16,.22)';ctx.shadowBlur=7;ctx.shadowOffsetY=5;
+ ctx.fillStyle='#caa25f';roundRect(0,0,w,h+4,Math.max(8,w*.16));ctx.fill();ctx.shadowColor='transparent';
+ ctx.fillStyle='#fff6e6';roundRect(0,0,w,h,Math.max(8,w*.16));ctx.fill();
+ ctx.strokeStyle=selectedNow?'#ffd23f':'#e0b878';ctx.lineWidth=selectedNow?5:2.5;roundRect(1,1,w-2,h-2,Math.max(8,w*.16));ctx.stroke();
+ ctx.fillStyle='rgba(255,255,255,.5)';roundRect(6,4,w-12,Math.max(5,h*.14),8);ctx.fill();
+ const item=data[t.id];ctx.textAlign='center';ctx.textBaseline='middle';
+ if(t.type==='main'){ctx.fillStyle='#3a2a1a';ctx.font=`900 ${Math.min(w*.48,h*.58,30)}px "Noto Sans SC",sans-serif`;ctx.fillText(item.a,w/2,h*.52)}
+ else{ctx.fillStyle='#3a2a1a';ctx.font=`700 ${Math.min(w*.42,h*.48,26)}px "Mali",sans-serif`;ctx.fillText(item.e,w/2,h*.49);ctx.font=`700 ${Math.max(7,Math.min(10,w*.16))}px Mali`;ctx.fillText(item.b,w/2,h*.81, w*.88)}
+ if(!free&&t.alive){ctx.fillStyle='rgba(26,35,64,.34)';roundRect(0,0,w,h,Math.max(8,w*.16));ctx.fill()}
+ if(selectedNow){ctx.strokeStyle='#ffd23f';ctx.lineWidth=5;ctx.shadowColor='#ffd23f';ctx.shadowBlur=14;roundRect(-2,-2,w+4,h+4,Math.max(8,w*.16));ctx.stroke()}
+ if(hintPair.includes(i)&&hintTimer>0){ctx.strokeStyle='#57c84d';ctx.lineWidth=5;ctx.shadowColor='#57c84d';ctx.shadowBlur=14;roundRect(-3,-3,w+6,h+6,Math.max(8,w*.16));ctx.stroke()}
+ ctx.restore();
+}
+function draw(){
+ ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
+ drawBackground();
+ // tiles sorted low to high
+ tiles.forEach((t,i)=>drawTile(t,i));
+ fx.forEach(p=>{ctx.globalAlpha=Math.min(1,p.life*1.5);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s*p.life,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
+ if(flash){let it=data[flash.id];ctx.globalAlpha=.34*Math.min(1,flash.life*2);ctx.textAlign='center';ctx.font='64px sans-serif';ctx.fillText(it.e,W/2,H*.52);ctx.globalAlpha=1}
+ if(gameState==='BUSY'&&flash&&flash.life>.35){ctx.textAlign='center';ctx.font='700 26px Mali';ctx.fillStyle='#3a2a1a';ctx.fillText(data[flash.id].t,W/2,H*.68)}
+ ctx.restore();
+}
+function loop(t){requestAnimationFrame(loop);try{const dt=Math.max(0,Math.min(.05,(t-(lastT||t))/1000));lastT=t;update(dt);draw()}catch(e){console.error(e)}}
+function point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+canvas.addEventListener('pointerdown',e=>{if(gameState!=='PLAY')return;const p=point(e);for(let i=tiles.length-1;i>=0;i--){let t=tiles[i];if(t.alive&&p.x>=t.x&&p.x<=t.x+t.w&&p.y>=t.y&&p.y<=t.y+t.h){choose(i);break}}});
+function moveCursor(dx,dy){let f=freeTiles();if(!f.length)return;let cur=cursor>=0?tiles[cursor]:f[0];let p=f.filter(t=>t!==cur).map(t=>({t,d:(t.x-cur.x)*dx+(t.y-cur.y)*dy,side:Math.abs((t.x-cur.x)*dy-(t.y-cur.y)*dx)})).filter(o=>o.d>2).sort((a,b)=>a.side-b.side||a.d-b.d)[0];if(p)cursor=tiles.indexOf(p.t);else cursor=tiles.indexOf(f[0]);}
+addEventListener('keydown',e=>{if(e.repeat)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();moveCursor(e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0,e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(cursor>=0)choose(cursor)}});
+let touchStart=null;canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&touchStart){let dx=e.clientX-touchStart.x,dy=e.clientY-touchStart.y;if(Math.abs(dx)+Math.abs(dy)>35)moveCursor(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0,Math.abs(dy)>=Math.abs(dx)?Math.sign(dy):0);touchStart=null}});canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touchStart={x:e.clientX,y:e.clientY}});
+$('start').addEventListener('click',e=>{e.stopPropagation();newGame()});
+$('again').addEventListener('click',e=>{e.stopPropagation();newGame()});
+$('help').addEventListener('click',e=>{e.stopPropagation();if(gameState!=='PLAY')return;pausedFrom=gameState;gameState='PAUSED';$('start').style.display='none';$('resume').style.display='block';$('howto').style.display='flex'});
+$('resume').addEventListener('click',e=>{e.stopPropagation();$('howto').style.display='none';gameState=pausedFrom;});
+$('hint').addEventListener('click',e=>{e.stopPropagation();if(gameState!=='PLAY'||hints<=0)return;const p=selectablePair();hints--;updateHUD();if(p){hintPair=p.slice();hintTimer=.9;spawn(tiles[p[0]].x+tiles[p[0]].w/2,tiles[p[0]].y,8)}});
+const oldDrawTile=drawTile;
+$('makeQR').addEventListener('click',()=>{const url=$('qrUrl').value.trim();$('qrcode').innerHTML='';if(!url){$('qrMsg').textContent='กรุณาวาง URL ของเกมก่อน';return}if(!window.QRCode){$('qrMsg').textContent='เชื่อมต่อไลบรารี QR ไม่สำเร็จ';return}new QRCode($('qrcode'),{text:url,width:106,height:106,colorDark:'#2b2440',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});$('qrMsg').textContent='สแกนเพื่อเปิดลิงก์นี้'});
+$('qrPanel').addEventListener('toggle',()=>{});
+resize();makeDeck();updateHUD();requestAnimationFrame(loop);
+})();
+</script></body></html>
